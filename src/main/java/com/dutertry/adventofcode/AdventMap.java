@@ -109,6 +109,18 @@ public class AdventMap {
         return new AdventMap(lines);
     }
 
+    public AdventMap flip() {
+        List<String> lines = new ArrayList<>(ySize);
+        for(int y = 0; y < ySize; y++) {
+            StringBuilder sb = new StringBuilder(xSize);
+            for(int x = xSize - 1; x >= 0; x--) {
+                sb.append(getChar(x, y));
+            }
+            lines.add(sb.toString());
+        }
+        return new AdventMap(lines);
+    }
+
     public void print(PrintStream out) {
         for(String line : lines) {
             out.println(line);
