@@ -52,8 +52,8 @@ public class Day9_2 {
                 }
             }
 
+            int unobstructed = countUnobstructed(map);
             while(true) {
-                boolean single = false;
                 Iterator<Set<Point>> itCluster = clusters.iterator();
                 while(itCluster.hasNext()) {
                     Set<Point> cluster = itCluster.next();
@@ -61,56 +61,25 @@ public class Day9_2 {
                     Iterator<Map<Point, Character>> it = possibilities.iterator();
                     while (it.hasNext()) {
                         Map<Point, Character> possibility = it.next();
-                        if (isLoop(map, possibility)) {
+                        int loopSize = getLoopSize(map, possibility);
+                        if (loopSize > 0) {
+                            if(loopSize == unobstructed) {
+                                for(Map.Entry<Point, Character> entry : possibility.entrySet()) {
+                                    map.setChar(entry.getKey(), entry.getValue());
+                                }
+                                System.out.println(getResult(map));
+                                return;
+                            }
                             it.remove();
                         }
                     }
                     if(possibilities.size() == 1) {
-                        single = true;
                         Map<Point, Character> possibility = possibilities.get(0);
                         for(Map.Entry<Point, Character> entry : possibility.entrySet()) {
                             map.setChar(entry.getKey(), entry.getValue());
                         }
                         itCluster.remove();
                     }
-                }
-                if(!single) {
-                    break;
-                }
-            }
-
-            List<Map<Point, Character>> possibilities = getCusterPossibilities(map, clusters.get(0));
-
-            int unobstructed = countUnobstructed(map);
-            for(Map<Point, Character> possibility : possibilities) {
-                AdventMap m2 = map.cloneMap();
-                for(Map.Entry<Point, Character> entry : possibility.entrySet()) {
-                    m2.setChar(entry.getKey(), entry.getValue());
-                }
-
-                Point p = new Point(1, 0);
-
-                LinkedHashSet<Point> path = new LinkedHashSet<>();
-                path.add(p);
-
-                while(true) {
-                    Point last = path.getLast();
-                    Pair<Point> pair = getConnectedPoints(last, getChar(map, possibility, last.x(), last.y()));
-                    Point next = pair.getFirst();
-                    if(path.contains(next)) {
-                        next = pair.getSecond();
-                    }
-                    if(path.contains(next)) {
-                        break;
-                    }
-                    if(getChar(map, possibility, next.x(), next.y()) == '.') {
-                        throw new RuntimeException("oups");
-                    }
-                    path.add(next);
-                }
-
-                if(path.size() == unobstructed) {
-                    System.out.println(getResult(m2));
                 }
             }
         } catch(Exception e) {
@@ -146,18 +115,19 @@ public class Day9_2 {
         return count;
     }
 
-    private static boolean isLoop(AdventMap map, Map<Point, Character> possibility) {
+    private static int getLoopSize(AdventMap map, Map<Point, Character> possibility) {
         for(Map.Entry<Point, Character> entry: possibility.entrySet()) {
             Point p = entry.getKey();
             char c = entry.getValue();
-            if(isLoop(map, possibility, p)) {
-                return true;
+            int loopSize = getLoopSize(map, possibility, p);
+            if(loopSize > 0) {
+                return loopSize;
             }
         }
-        return false;
+        return -1;
     }
 
-    private static boolean isLoop(AdventMap map, Map<Point, Character> possibility, Point p) {
+    private static int getLoopSize(AdventMap map, Map<Point, Character> possibility, Point p) {
         LinkedHashSet<Point> path = new LinkedHashSet<>();
         path.add(p);
 
@@ -169,10 +139,10 @@ public class Day9_2 {
                 next = pair.getSecond();
             }
             if(path.contains(next)) {
-                return true;
+                return path.size();
             }
             if(getChar(map, possibility, next.x(), next.y()) == '.') {
-                return false;
+                return -1;
             }
             path.add(next);
         }
@@ -390,6 +360,4 @@ public class Day9_2 {
         }
         return c;
     }
-
-
 }
