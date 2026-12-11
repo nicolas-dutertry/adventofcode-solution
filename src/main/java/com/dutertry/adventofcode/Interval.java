@@ -46,11 +46,15 @@ public record Interval(long min, long max) {
     }
 
     public Set<Interval> merge(Interval i2) {
-        if(min > i2.max() || max < i2.min()) {
+        if(min-1 > i2.max() || max < i2.min()-1) {
             return Set.of(this, i2);
         } else {
             return Set.of(new Interval(Math.min(min(), i2.min()), Math.max(max(), i2.max())));
         }
+    }
+
+    public long size() {
+        return max - min + 1;
     }
 
     public boolean contains(long value) {
@@ -65,7 +69,7 @@ public record Interval(long min, long max) {
             Interval current = sortedIntervals.get(i);
             for(int j = i + 1; j < sortedIntervals.size(); j++) {
                 Interval next = sortedIntervals.get(j);
-                if(current.max() >= next.min()) {
+                if(current.max() >= next.min()-1) {
                     current = new Interval(current.min(), Math.max(current.max(), next.max()));
                     i = j;
                 } else {
@@ -88,5 +92,7 @@ public record Interval(long min, long max) {
         Interval i4 = new Interval(11, 12);
         List<Interval> intervals = List.of(i2, i3, i4);
         System.out.println(i1.removeAll(intervals));
+
+        System.out.println(Interval.mergeAll(List.of(i3, i2, i4)));
     }
 }
