@@ -6,6 +6,8 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.PriorityQueue;
+import java.util.Queue;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -144,6 +146,55 @@ public class PathFinder {
         }
         cache.put(cacheKey, result);
         return result;
+    }
+
+    private record Node<State>(Node<State> parent, State state, long cost, long estimatedTotalCost) {};
+
+    public static <State> WeightedPath<State> findAStar(
+            State start,
+            Predicate<State> isEnd,
+            Function<State, Map<State, Long>> nextStatesFunction,
+            Function<State, Long> minCostToEndFunction) {
+        Map<State, Long> visitedStateMap = new HashMap<>();
+        Queue<Node<State>> queue = new PriorityQueue<>((n1, n2) -> {
+            return Long.compare(n1.estimatedTotalCost(), n2.estimatedTotalCost());
+        });
+        long h = minCostToEndFunction.apply(start);
+        queue.add(new Node<>(null, start, 0, h));
+
+        while(!queue.isEmpty()) {
+            Node<State> node = queue.poll();
+            State state = node.state();
+            if(isEnd.test(state)) {
+                return convert(node);
+            }
+
+            Map<State, Long> nextStates = nextStatesFunction.apply(state);
+            for(Map.Entry<State, Long> entry : nextStates.entrySet()) {
+                State newState = entry.getKey();
+                long newCost = node.cost() + entry.getValue();
+                if(!visitedStateMap.containsKey(newState) || visitedStateMap.get(newState) > newCost) {
+                    long newHeuristic = minCostToEndFunction.apply(newState);
+                    queue.add(new Node<>(node, newState, newCost, newCost + newHeuristic));
+                }
+            }
+            visitedStateMap.put(state, node.cost());
+        }
+
+        return null;
+    }
+
+    private static <State> WeightedPath<State> convert(Node<State> node) {
+        if(node == null) {
+            return null;
+        }
+        List<State> path = new LinkedList<>();
+        Node<State> current = node;
+        while(current != null) {
+            path.addFirst(current.state());
+            current = current.parent();
+        }
+        return new WeightedPath<>(path, node.cost());
     }
 
 }
